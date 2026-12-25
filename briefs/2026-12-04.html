@@ -1,0 +1,255 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>아침 투자시황</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@300;500;700&family=Noto+Sans+KR:wght@400;500;700&display=swap" rel="stylesheet">
+<style>
+/* VOICE: 아침 신문 그래픽 데스크 — 짧고 단정하게, 숫자가 먼저
+   IDEA: 밤사이 시장의 '심전도' 한 장 — 이틀간의 급등락을 한눈에
+   PICTURE: 장중 저점 → 종가 숫자 + 지수별 이틀 변동 막대
+   COLOUR and TYPE: 플럼블랙 바탕, 로즈(상승)·더스크(하락), Inter Tight 숫자 + Noto Sans KR
+   LAYOUT: 상단 지수 띠 → 히어로(숫자+차트) → 핵심 5개 카드 → 오늘 볼 것 → 출처 */
+:root{color-scheme:dark;--bg:#1a0f1f;--panel:#24162b;--line:#3a2742;--ink:#fff;--soft:#cbbfd3;--up:#ff8fa3;--down:#8f7aa8;--hi:#ffd1da}
+:root[data-theme=light],:root[data-theme=dark]{color-scheme:dark}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:16px/1.6 "Noto Sans KR",system-ui,sans-serif;overflow-x:clip}
+.num{font-family:"Inter Tight","Noto Sans KR",sans-serif;font-variant-numeric:tabular-nums}
+.band{padding:clamp(24px,4vw,56px) max(5vw,16px);max-width:1240px;margin:0 auto}
+header.band{padding-bottom:8px}
+.date{color:var(--soft);font-size:14px;margin:0 0 6px}
+h1{font-size:clamp(28px,4.4vw,48px);line-height:1.1;margin:0;font-weight:700;text-wrap:balance}
+.lede{color:var(--soft);margin:12px 0 0;max-width:62ch}
+.ticker{display:grid;gap:10px;padding:18px max(5vw,16px);max-width:1240px;margin:0 auto}
+.trow{display:grid;grid-template-columns:96px minmax(0,1fr);gap:12px;align-items:center}
+.trow>h3{margin:0;font-size:13px;font-weight:700;color:var(--hi);letter-spacing:.02em}
+.trow>div{display:flex;flex-wrap:wrap;gap:8px}
+.trow .tk{min-width:0;flex:0 1 auto;padding:8px 12px}
+.trow .tk span{font-size:18px}
+@media(max-width:640px){.trow{grid-template-columns:minmax(0,1fr);gap:6px}.trow>div{flex-wrap:nowrap;overflow-x:auto;scrollbar-width:none}.trow .tk{flex:none;min-width:118px}}
+.tk{flex:none;background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:10px 14px;min-width:132px}
+.tk b{display:block;font-size:13px;color:var(--soft);font-weight:500}
+.tk span{font-size:20px;font-weight:700}
+.tk i{font-style:normal;font-size:14px;margin-left:6px}
+.up{color:var(--up)}.down{color:var(--down)}
+.hero{display:grid;grid-template-columns:minmax(0,5fr) minmax(0,7fr);gap:clamp(20px,3vw,40px);align-items:stretch}
+.nv{background:linear-gradient(160deg,#3b1730,#24162b 60%);border-radius:20px;padding:clamp(20px,3vw,32px);display:flex;flex-direction:column;justify-content:space-between;gap:18px}
+.nv h2{font-size:18px;margin:0;font-weight:500;color:var(--hi)}
+.swing{display:flex;align-items:baseline;gap:14px;flex-wrap:wrap}
+.swing .big{font-size:clamp(52px,8vw,92px);font-weight:300;line-height:1;letter-spacing:-.02em}
+.swing .arrow{font-size:28px;color:var(--soft)}
+.swing .small{font-size:clamp(30px,4.4vw,46px);font-weight:300}
+.cap{font-size:14px;color:var(--soft);margin:0}
+.chart{background:var(--panel);border:1px solid var(--line);border-radius:20px;padding:clamp(18px,2.6vw,28px)}
+.chart h2{font-size:18px;margin:0 0 4px;font-weight:700}
+.chart .cap{margin-bottom:16px}
+.legend{display:flex;gap:16px;font-size:13px;color:var(--soft);margin-bottom:10px;flex-wrap:wrap}
+.legend em{display:inline-block;width:10px;height:10px;border-radius:2px;margin-right:6px;vertical-align:middle}
+.row{display:grid;grid-template-columns:76px minmax(0,1fr);gap:10px;align-items:center;padding:7px 0;border-top:1px solid var(--line)}
+.row:first-of-type{border-top:0}
+.row>b{font-size:14px;font-weight:500}
+.pair{display:grid;gap:4px}
+.bar{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);align-items:center;height:18px;position:relative}
+.bar::before{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--line)}
+.bar .l,.bar .r{height:12px;display:flex;align-items:center}
+.bar .l{justify-content:flex-end}
+.fill{height:12px;border-radius:3px}
+.d1{opacity:.55}
+.lab{font-size:12px;padding:0 6px;white-space:nowrap}
+.cards{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,340px),1fr));gap:16px}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:22px;display:flex;flex-direction:column;gap:12px}
+.card .k{display:flex;justify-content:space-between;align-items:baseline;gap:10px}
+.card .tag{font-size:13px;color:var(--soft)}
+.card .stat{font-size:30px;font-weight:700;line-height:1;white-space:nowrap}
+.card h3{font-size:20px;line-height:1.3;margin:0;text-wrap:balance}
+.card p{margin:0;color:var(--soft);font-size:15.5px}
+.card .so{font-size:14px;color:var(--hi);border-top:1px dashed var(--line);padding-top:10px}
+.sec{font-size:22px;margin:0 0 16px}
+.watch{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,240px),1fr));gap:12px}
+.w{border-left:3px solid var(--up);padding:4px 0 4px 14px}
+.w b{display:block;font-size:15px}.w span{font-size:14px;color:var(--soft)}
+.fig{position:relative;min-height:260px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.coins{display:flex;gap:8px;flex-wrap:wrap}.coins .tk{min-width:110px;flex:1}
+.oit{display:grid;grid-template-columns:repeat(auto-fit,minmax(min(100%,150px),1fr));gap:8px}.oit .tk{min-width:0}.oit .tk span{font-size:18px}.oit .tk small{display:block;font-size:12px;color:var(--soft);line-height:1.4;margin-top:4px}
+.guide{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:6px;font-size:13px;color:var(--soft)}.guide span{background:var(--bg);border-radius:8px;padding:6px 8px}
+footer{color:var(--soft);font-size:13px}
+footer ul{padding-left:18px;margin:8px 0}
+footer a{color:var(--soft)}
+@media(max-width:760px){.hero{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.fill{animation:grow .9s ease-out both}@keyframes grow{from{transform:scaleX(0)}}.l .fill{transform-origin:right}.r .fill{transform-origin:left}}
+</style>
+</head>
+<body>
+<header class="band">
+  <p class="date num" id="date">2026년 12월 4일 (금) · 장 시작 전 · 직전 장: 韓 3일(목) · 美 3일(목)</p>
+  <h1 id="headline">'암호 위험' 경고에 비트코인 2년래 최저 — 보안주 +14%, 반도체 +3.9%, 코스피 +3.17%</h1>
+  <p class="lede" id="lede">미 국가안보국(NSA)·CISA·백악관 국가사이버국이 AI·양자컴퓨터 위협에 대비해 '양자내성암호'로 전환하라고 촉구하자, 비트코인이 24시간 새 14% 넘게 빠져 5만 730달러(2024년 8월 이후 최저)까지 밀렸고 보안주는 13~14% 급등했어요. 뉴욕증시는 필라델피아 반도체지수가 3.90% 반등했지만 다우가 8거래일 만에 내리며(−0.20%) 혼조였고, 코스피는 외국인·기관 쌍끌이로 3.17% 올라 한 달 만에 5,500선을 되찾았습니다. 유가는 3% 넘게 내렸고 금은 2주 고점이에요.</p>
+</header>
+
+<div class="ticker" id="ticker" aria-label="주요 시세"></div>
+
+<section class="band hero">
+  <div class="nv">
+    <h2>오늘 아침 가장 큰 뉴스의 숫자</h2>
+    <div>
+      <div class="swing num"><span class="big down">−14%</span><span class="arrow">→</span><span class="small down">$50,730</span></div>
+      <p class="cap" style="margin-top:10px">코인베이스 기준 3일 오전 8시(美 동부) 비트코인 · 24시간 전보다 14% 이상 하락 · 2024년 8월 이후 약 2년여 만의 최저</p>
+    </div>
+    <p class="cap">미 안보당국의 '양자내성암호(PQC) 전환' 촉구 직후 가상자산 시장이 크게 흔들렸어요. 반대로 사이버보안주는 팔로알토네트웍스 +14%, 클라우드플레어·크라우드스트라이크 13% 안팎, 지스케일러 +13% 이상, 사이버보안 ETF +10% 가까이 올랐고 가상자산 관련주는 급락했어요. 4일 아침 비트코인은 51,346달러(토큰포스트)로 5만 달러 초반에 머물러 있습니다.</p>
+  </div>
+  <div class="chart">
+    <h2>직전 2거래일 — 美 반도체는 하루 만에 V자, 코스피·코스닥은 3%대 급등</h2>
+    <p class="cap">지수별 일간 등락률(%) · 美 12월 2일·3일, 韓 12월 2일·3일 기준</p>
+    <div class="legend"><span><em style="background:var(--up);opacity:.55"></em>첫째 날 (美·韓 2일)</span><span><em style="background:var(--up)"></em>둘째 날 (美·韓 3일)</span></div>
+    <div id="bars"></div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec">오늘 아침 핵심 5가지</h2>
+  <div class="cards" id="cards"></div>
+</section>
+
+<section class="band">
+  <h2 class="sec">가상자산</h2>
+  <div class="hero crypto">
+    <div class="card">
+      <div class="k"><span class="tag">비트코인 · 4일 아침</span><span class="stat num down">$51,346</span></div>
+      <h3>ETF 유출 10일 만에 멈췄는데 — 하루 뒤 '양자 경고'에 2년래 최저</h3>
+      <p>미국 현물 비트코인 ETF는 2일 1억 9,020만 달러 순유입(IBIT +2억 2,150만, FBTC −1,690만, GBTC −790만, BITB −650만)으로 10거래일 연속 유출을 끊었어요. 하지만 3일 미 안보당국이 양자내성암호 전환을 촉구하자 비트코인은 코인베이스 기준 5만 730달러까지 밀렸고, 토큰포스트 4일 아침 기준 비트코인 51,346달러, 이더리움 1,569달러예요. 12월 들어 ETF 누적 흐름은 2일까지 약 −1억 2,420만 달러입니다.</p>
+      <p class="so">그래서? 이번 급락은 실제 해킹이 아니라 '장기 보안 리스크'를 다시 값에 매긴 성격이에요 — 3일 ETF 흐름이 다시 유출로 돌아섰는지, 주말 동안 5만 달러를 지키는지가 다음 확인 포인트예요.</p>
+      <div class="coins" id="coins"></div>
+    </div>
+    <div class="chart">
+      <h2>비트코인 최근 시세 (달러)</h2>
+      <p class="cap">29·30일 일 종가 StatMuse (UTC) · 2일 美 동부 오전(Fortune) · 3일·4일 아침 토큰포스트 · 3일 밤 = 코인베이스 美 동부 오전 8시(한국경제TV) · 1일 종가 미확인</p>
+      <div class="fig"><svg id="spark" role="img" aria-label="비트코인 가격 추이"></svg></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec">나스닥100 선물 · 미결제약정</h2>
+  <div class="hero">
+    <div class="card">
+      <div class="k"><span class="tag">E-mini NQ 미결제약정 · 현재 표시</span><span class="stat num down">30.5만</span></div>
+      <h3>만기 2주 앞, 미결제약정 30만 계약대로 — 롤오버 구간 진입</h3>
+      <p>TradingView NQ1! 페이지는 현재 미결제약정 305.05K, 가격 27,510.75(−0.36%)를 보여주고 있어요(표시 시각 미기재). 1일 CME 불리틴의 311,327계약보다 줄었지만, 2·3일 정산가와 미결제약정은 아침까지 공개 집계로 확인하지 못했어요. 3일 현물 시장에선 반도체지수 +3.90%에도 나스닥은 +0.34%에 그쳤고, CFTC 11/24 기준 레버리지 펀드는 약 9천 계약 순매도 상태입니다.</p>
+      <div class="oit" id="oit"></div>
+      <p class="so">그래서? 12월 18일 만기를 앞둔 미결제약정 감소는 롤오버로 상당 부분 설명돼요 — 방향성은 3월물 미결제 증가와 4일(현지) 나올 CFTC 보고서(12/1 기준)를 함께 봐야 읽혀요.</p>
+    </div>
+    <div class="chart">
+      <h2>선물 가격(선) · 미결제약정(막대)</h2>
+      <p class="cap">일 종가 Investing.com·CME 정산가 · 미결제약정은 CME 집계, 매일 아침 한 칸씩 쌓아갑니다 (2·3일 정산 미확인으로 1일까지)</p>
+      <div class="fig" style="min-height:300px"><svg id="nqfig" role="img" aria-label="나스닥100 선물 가격과 미결제약정 추이"></svg></div>
+      <div class="guide"><span>가격↑ 미결제↑ 새 돈 유입</span><span>가격↑ 미결제↓ 숏 청산성 반등</span><span>가격↓ 미결제↑ 신규 매도 증가</span><span>가격↓ 미결제↓ 포지션 정리</span></div>
+    </div>
+  </div>
+</section>
+
+<section class="band">
+  <h2 class="sec">오늘·이번 주 볼 것</h2>
+  <div class="watch" id="watch"></div>
+</section>
+
+<footer class="band">
+  정리 기준: 한국시간 12월 4일 오전 7시. 뉴스·시장 데이터 기반 요약이며 투자 권유가 아닙니다.
+  <ul id="src"></ul>
+</footer>
+
+<script>
+{
+// ticker: 4줄 그룹 구조 유지 — [["해외 지수",[...]],["국내 지수",[...]],["주요 원자재",[...]],["암호화폐",[...]]], 각 항목 [이름, 표시값, 등락률% 또는 null]. 값만 바꾸고 그룹은 지우지 말 것.
+const ticker=[
+ ["해외 지수",[["다우","51,156.87",-0.20],["S&P 500","7,405.98",0.06],["나스닥","24,773.02",0.34],["필라델피아 반도체 (3일)","+3.90%",null],["엔비디아 (3일)","−0.8%",null],["나스닥100 선물 (현재 표시)","27,510.75",-0.36],["美 10년물","약 5.1%",null]]],
+ ["국내 지수",[["코스피","5,518.27",3.17],["코스닥","756.13",3.27],["원/달러","1,321.3원",null]]],
+ ["주요 원자재",[["WTI (3일, CFD)","$84.36",-3.12],["브렌트 (3일, CFD)","$92.83",-2.71],["금 (3일)","약 $3,730",1.9]]],
+ ["암호화폐",[["비트코인 (4일 아침)","$51,346",null],["이더리움 (4일 아침)","$1,569",null],["비트코인 3일 저점권","$50,730",null]]]
+];
+const btc=[["29일",59959],["30일",59536],["2일",59818],["3일 아침",59736],["3일 밤",50730],["4일 아침",51346]];
+const coins=[["비트코인 (4일 아침)","$51,346",null],["이더리움 (4일 아침)","$1,569",null],["현물 BTC ETF (2일)","+$1.9억",null],["12월 ETF 누적 (2일까지)","−$1.24억",null]];
+{const s=document.getElementById("spark"),draw=()=>{const W=s.clientWidth,H=s.clientHeight,p=28,lo=48000,hi=61000,x=i=>p+i*(W-2*p)/(btc.length-1),y=v=>H-p-(v-lo)/(hi-lo)*(H-2*p);
+ const pts=btc.map((d,i)=>`${x(i).toFixed(1)},${y(d[1]).toFixed(1)}`).join(" "),y60=y(60000),li=btc.length-1;
+ const vs=btc.map(d=>d[1]),hiI=vs.indexOf(Math.max(...vs)),loI=vs.indexOf(Math.min(...vs)),anc=i=>i===li?"end":i===0?"start":"middle";
+ s.innerHTML=`<line x1="${p}" x2="${W-p}" y1="${y60}" y2="${y60}" stroke="#ffd1da" stroke-dasharray="4 4" opacity=".6"/><text x="${p}" y="${y60-8}" fill="#ffd1da" font-size="12" text-anchor="start">$60,000 심리적 지지선</text>`+
+ `<text x="${x(hiI)+(hiI===li?-10:0)}" y="${y(btc[hiI][1])+20}" fill="#ff8fa3" font-size="12" text-anchor="${anc(hiI)}">고점 $${btc[hiI][1].toLocaleString("en-US")}</text><text x="${x(loI)+(loI===li?-10:0)}" y="${y(btc[loI][1])+(loI===li?4:20)}" fill="#8f7aa8" font-size="12" text-anchor="${anc(loI)}">저점 $${btc[loI][1].toLocaleString("en-US")}</text>`+
+ `<polyline points="${pts}" fill="none" stroke="#fff" stroke-width="2.5"/>`+btc.map((d,i)=>`<circle cx="${x(i)}" cy="${y(d[1])}" r="${i===li?5:3.5}" fill="${i===li?"#ff8fa3":"#fff"}"/><text x="${x(i)}" y="${H-6}" fill="#cbbfd3" font-size="12" text-anchor="${i===li?"end":i===0?"start":"middle"}">${d[0]}</text>`).join("")};
+ new ResizeObserver(draw).observe(s);}
+document.getElementById("coins").innerHTML=coins.map(([n,v,c])=>`<div class="tk"><b>${n}</b><span class="num">${v}</span>${c===null?"":`<i class="num ${c>=0?"up":"down"}">${(c>=0?"+":"−")+Math.abs(c).toFixed(2)}%</i>`}</div>`).join("");
+const bars=[
+ ["나스닥",-0.45,0.34],["S&P 500",-0.04,0.06],["다우",0.63,-0.20],["반도체",-2.59,3.90],["코스피",1.22,3.17],["코스닥",0.07,3.27]
+];
+const cards=[
+ {tag:"안보 · 가상자산",stat:"+14%",dir:"up",h:"미 안보당국 \"양자내성암호로 전환하라\" — 보안주 급등, 코인 급락",
+  p:"미 국가안보국(NSA), 사이버안보·인프라보안국(CISA), 백악관 국가사이버국이 AI와 양자컴퓨터 위협에 대비해 양자내성암호(PQC) 체계로 전환할 것을 촉구했어요. 발표 직후 비트코인은 24시간 새 14% 넘게 빠져 5만 730달러까지 밀렸고, 팔로알토네트웍스 +14%, 클라우드플레어·크라우드스트라이크 13% 안팎, 지스케일러 13% 이상 등 보안주가 급등했습니다.",
+  so:"그래서? 같은 뉴스가 '보안 투자 수요'와 '기존 암호 체계 불안'으로 정반대로 읽혔어요 — 당분간 보안주와 가상자산이 반대로 움직이는 흐름이 이어질 수 있어요."},
+ {tag:"미국 증시 · 3일 마감",stat:"+3.90%",dir:"up",h:"반도체 하루 만에 반등, 다우는 8거래일 만에 하락 — 혼조 마감",
+  p:"다우 51,156.87(−0.20%)은 7거래일 연속 상승을 멈췄고 S&P500 7,405.98(+0.06%), 나스닥 24,773.02(+0.34%)는 소폭 올랐어요. 장 초반엔 비트코인 급락과 청문회 경계로 3대 지수가 일제히 내렸지만(다우 −0.79%), 필라델피아 반도체지수가 AMD·마이크론 급등에 3.90% 오르며 만회했어요. 젠슨 황의 상원 은행위원회 공개 청문회가 열린 날 엔비디아는 0.8% 내렸습니다.",
+  so:"그래서? 전날 −2.59% 뒤 +3.90%로, 반도체는 하루 단위로 방향이 뒤집히는 장이에요 — 엔비디아가 빠지고 AMD·마이크론이 오른 건 AI 안에서도 종목별로 갈리는 신호예요."},
+ {tag:"국내 증시 · 3일 마감",stat:"+3.17%",dir:"up",h:"코스피 5,518로 6거래일 연속 상승 — 한 달 만에 5,500 탈환, '20만 전자'",
+  p:"코스피는 169.41포인트 오른 5,518.27, 코스닥은 756.13(+3.27%)으로 10월 29일 이후 처음 750선을 넘었어요. 코스피에서 외국인 1조 1,501억 원·기관 7,653억 원을 샀고 개인은 2조 8,019억 원을 팔았어요. 삼성전자 20만 1천 원(+2.81%), SK하이닉스 133만 7천 원(+3.56%)이었고 HD현대일렉트릭 +20.08%, 대한전선 +17.28%, 효성중공업 +13.61% 등 전력기기주가 크게 올랐습니다. 원·달러 환율은 1,321.3원(−4.9원).",
+  so:"그래서? 밤사이 美 반도체가 +3.90%로 반등해 우호적이지만, 개인이 하루에 2.8조 원을 차익실현할 만큼 단기 과열 부담도 커진 상태예요."},
+ {tag:"금리 · 연준",stat:"92%",dir:"down",h:"실업수당 청구 18.1만 건, 1969년 이후 최저 — 다음 주 인상 거의 확실시",
+  p:"주간 신규 실업수당 청구가 18만 1천 건으로 1969년 이후 가장 적었고, 11월 ISM 서비스업 지수도 예상을 웃돌았어요. CME FedWatch는 9일 FOMC에서 0.25%p 인상 확률을 약 92%로 반영하고 있어요. 미 10년물 금리는 5% 위(5.06~5.10%)를 유지했고, 유가 하락이 인플레 우려를 다소 덜어줬습니다.",
+  so:"그래서? 고용이 이렇게 견조하면 '인상 여부'보다 '인상 폭과 이후 횟수'가 관심사예요 — 오늘 밤 고용보고서가 그 기대를 굳힐지 흔들지 가를 수 있어요."},
+ {tag:"원자재 · 3일",stat:"−3.12%",dir:"down",h:"유가 3% 넘게 하락, 금은 2주 고점 — 재고 증가 vs 안전자산 수요",
+  p:"WTI는 배럴당 84.36달러(−3.12%), 브렌트는 92.83달러(−2.71%)로 내렸어요(트레이딩이코노믹스 CFD 기준). 미 원유재고가 330만 배럴 늘어 4주 연속 증가했고 원유 생산은 6주 연속 사상 최고였어요. 금은 약 1.9% 올라 온스당 3,730달러 안팎으로 11월 18일 이후 최고치였고, 가상자산 급락이 안전자산 수요를 키웠다는 분석이 나왔습니다.",
+  so:"그래서? 호르무즈 해협 긴장이 남아 있어도 공급 증가가 유가를 누르고 있어요 — 유가 하락은 금리 인상 부담을 조금 덜어주는 재료예요."}
+];
+const watch=[
+ ["4일 (금) 오늘 장","코스피 7거래일 연속 상승 시도 · 美 반도체 +3.90% 반영 · 개인 차익실현 지속 여부"],
+ ["4일 (금) 밤 10시 30분","美 11월 고용보고서 — 실업수당 청구가 1969년 이후 최저로 나온 직후"],
+ ["4일 (현지) · 주말","CFTC 보고서(12/1 기준) 레버리지 펀드 나스닥 포지션 · 비트코인 5만 달러 지지 여부(주말에도 거래)"],
+ ["8~9일 (美 FOMC)","0.25%p 인상 확률 약 92% · 18일 나스닥100 선물 12월물 만기"]
+];
+const src=[
+ ["한국경제TV – 美증시 혼조 마감…\"암호 위험하다\" 경고에 보안주 14% 급등 (12/4)","https://www.wowtv.co.kr/NewsCenter/News/Read?articleId=A202612040011"],
+ ["뉴스1 – [뉴욕마감] 젠슨 황 공개 청문회·AI 암호 해독 공포에도 나스닥 0.34% 상승","https://www.news1.kr/world/international-economy/6375737"],
+ ["뉴스1 – [뉴욕개장] 3대 지수 일제 하락…비트코인 급락·젠슨 황 청문회 주목","https://www.news1.kr/world/usa-canada/6375694"],
+ ["서플 – [속보] 뉴욕증시, 혼조로 마감⋯나스닥 0.34%↑ㆍ반도체 3.90%↑","https://supple.kr/news/cmx8263xop0jjqv7i83hl5g3g"],
+ ["비즈니스코리아 – [마감 시황] 코스피 6거래일 연속 상승…5,500선 안착 (12/3)","https://www.businesskorea.co.kr/news/articleView.html?idxno=282853"],
+ ["시사저널e – [e마켓클로징] 코스피 5500선 탈환···외국인·기관 쌍끌이 6연승 (12/3)","https://www.sisajournal-e.com/news/articleView.html?idxno=425526"],
+ ["Trading Economics – US 10-Year Treasury Yield (12/3)","https://tradingeconomics.com/united-states/government-bond-yield"],
+ ["Trading Economics – Crude Oil (12/3)","https://tradingeconomics.com/commodity/crude-oil"],
+ ["Trading Economics – Gold (12/3)","https://tradingeconomics.com/commodity/gold"],
+ ["토큰포스트 – [모닝 시세브리핑] 비트코인 51,346달러, 이더리움 1,569달러 (12/4)","https://www.tokenpost.kr/news/briefing/448808"],
+ ["Coinpaper – Bitcoin ETFs break 10-day losing streak, BTC suffers massive price crash","https://coinpaper.com/39769/bitcoin-et-fs-break-10-day-losing-streak-btc-suffers-massive-price-crash"],
+ ["TokenPost – One of 12 spot bitcoin ETFs draws inflows as funds take in $190.24 million (12/2)","https://www.tokenpost.com/news/investing/67558"],
+ ["Fortune – Current price of Bitcoin for Dec. 2, 2026","https://fortune.com/article/price-of-bitcoin-12-02-2026"],
+ ["StatMuse – Bitcoin 일별 종가 2026","https://www.statmuse.com/money/ask/bitcoin-price-chart-for-2026"],
+ ["TradingView – E-mini Nasdaq-100 (NQ1!)","https://www.tradingview.com/symbols/CME_MINI-NQ1!/"],
+ ["CME 데일리 불리틴 – E-mini Nasdaq-100 (12/1)","https://www.cmegroup.com/daily_bulletin/current/Section11_Equity_And_Index_Futures.pdf"],
+ ["Investing.com 나스닥100 선물 일별 시세","https://www.investing.com/indices/nq-100-futures-historical-data"],
+ ["The Trading Tools – NQ COT 레버리지 펀드 포지션 (11/24 기준)","https://www.thetrading.tools/nq-cot"],
+ ["Senate Banking Committee – Protecting America's AI Advantage: Oversight of U.S. Export Controls (12/3)","https://www.banking.senate.gov/hearings/protecting-americas-ai-advantage-oversight-of-us-export-controls"]
+];
+const nq=[["23일",26808.00],["24일",26275.75],["25일",26100.25],["26일",26248.25],["27일",26765.00],["30일",27100.50],["1일",27563.25]];
+const oi=[["26일",316630],["30일",314877],["1일",311327]];
+const oit=[["E-mini 미결제약정 (현재 표시)","30.5만 계약","TradingView NQ1! · 표시 시각 미기재 · 1일 31.1만보다 감소"],["E-mini 미결제약정 (1일 확정)","31.1만 계약","CME 불리틴 · 12월물 30.3만 / 3월물 8,307"],["레버리지 펀드 순포지션","약 −9천 계약","CFTC 11/24 기준 · 다음 보고서(12/1 기준) 4일(현지) 발표"]];
+document.getElementById("oit").innerHTML=oit.map(([a,b,c])=>`<div class="tk"><b>${a}</b><span class="num">${b}</span><small>${c}</small></div>`).join("");
+{const s=document.getElementById("nqfig"),draw=()=>{const W=s.clientWidth,H=s.clientHeight,p=30,top=p,mid=H*0.62,base=H-26,n=nq.length,x=i=>p+i*(W-2*p)/(n-1);
+ const vs=nq.map(d=>d[1]),lo=Math.min(...vs)*0.995,hi=Math.max(...vs)*1.005,y=v=>mid-(v-lo)/(hi-lo)*(mid-top);
+ const omax=Math.max(...oi.map(d=>d[1])),bw=Math.max(10,(W-2*p)/n*0.45);
+ let g=`<line x1="${p}" x2="${W-p}" y1="${base}" y2="${base}" stroke="#3a2742"/>`;
+ oi.forEach(([d,v])=>{const i=nq.findIndex(q=>q[0]===d);if(i<0)return;const h=(v/omax)*(base-mid-22);g+=`<rect x="${x(i)-bw/2}" y="${base-h}" width="${bw}" height="${h}" rx="3" fill="#8f7aa8" opacity=".8"/><text x="${x(i)}" y="${base-h-6}" fill="#cbbfd3" font-size="12" text-anchor="middle">${(v/10000).toFixed(1)}만</text>`});
+ g+=`<polyline points="${nq.map((d,i)=>x(i).toFixed(1)+","+y(d[1]).toFixed(1)).join(" ")}" fill="none" stroke="#fff" stroke-width="2.5"/>`;
+ nq.forEach((d,i)=>{const last=i===n-1,lowpt=d[1]===Math.min(...vs);g+=`<circle cx="${x(i)}" cy="${y(d[1])}" r="${last?5:3.5}" fill="${last?"#ff8fa3":"#fff"}"/>`+((last||lowpt)&&W>380?`<text x="${x(i)+(last?-8:8)}" y="${y(d[1])+(lowpt?16:-10)}" fill="${last?"#ff8fa3":"#cbbfd3"}" font-size="12" text-anchor="${last?"end":"start"}">${d[1].toLocaleString("en-US",{maximumFractionDigits:0})}</text>`:"")+`<text x="${x(i)}" y="${H-6}" fill="#cbbfd3" font-size="12" text-anchor="middle">${d[0]}</text>`});
+ s.innerHTML=g};
+ new ResizeObserver(draw).observe(s);}
+const esc=s=>String(s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const pct=v=>(v>0?"+":v<0?"−":"")+Math.abs(v).toFixed(2)+"%";
+const tkGroups=ticker.every(t=>Array.isArray(t[1]))?ticker:[["주요 시세",ticker.filter(t=>!Array.isArray(t[1]))]];
+document.getElementById("ticker").innerHTML=tkGroups.map(([g,items])=>`<div class="trow"><h3>${esc(g)}</h3><div>${items.map(([n,v,c])=>`<div class="tk"><b>${esc(n)}</b><span class="num">${esc(v)}</span>${c===null?"":`<i class="num ${c>=0?"up":"down"}">${pct(c)}</i>`}</div>`).join("")}</div></div>`).join("");
+const max=Math.max(...bars.flatMap(b=>[Math.abs(b[1]),Math.abs(b[2])]));
+const one=(v,cls)=>{const w=(Math.abs(v)/max*100).toFixed(1),col=v>=0?"var(--up)":"var(--down)",f=`<div class="fill ${cls}" style="width:${w}%;background:${col}"></div>`,lab=`<span class="lab num ${v>=0?"up":"down"}">${pct(v)}</span>`;
+ return v>=0?`<div class="bar"><div class="l"></div><div class="r">${f}${lab}</div></div>`:`<div class="bar"><div class="l">${lab}${f}</div><div class="r"></div></div>`};
+document.getElementById("bars").innerHTML=bars.map(([n,a,b])=>`<div class="row"><b>${esc(n)}</b><div class="pair">${one(a,"d1")}${one(b,"")}</div></div>`).join("");
+document.getElementById("cards").innerHTML=cards.map(c=>`<article class="card"><div class="k"><span class="tag">${esc(c.tag)}</span><span class="stat num ${c.dir}">${esc(c.stat)}</span></div><h3>${esc(c.h)}</h3><p>${esc(c.p)}</p><p class="so">${esc(c.so)}</p></article>`).join("");
+document.getElementById("watch").innerHTML=watch.map(([a,b])=>`<div class="w"><b>${esc(a)}</b><span>${esc(b)}</span></div>`).join("");
+document.getElementById("src").innerHTML=src.map(([t,u])=>`<li><a href="${esc(u)}">${esc(t)}</a></li>`).join("");
+}
+</script>
+</body>
+</html>

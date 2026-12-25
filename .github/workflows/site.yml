@@ -1,0 +1,51 @@
+name: 사이트 올리기
+# 매시간 뉴스를 새로 받아 올린다. 시황은 claude/briefing 브랜치에 새 파일이 오면 바로 올린다.
+on:
+  schedule:
+    - cron: "17 * * * *"
+  workflow_dispatch:
+  push:
+    branches: [main, claude/briefing]
+
+permissions:
+  contents: read
+
+jobs:
+  # github-pages는 main에서만 배포되므로, 시황 브랜치에 온 푸시는 main에서 다시 돌게 넘긴다
+  relay:
+    if: github.ref == 'refs/heads/claude/briefing'
+    runs-on: ubuntu-latest
+    permissions:
+      actions: write
+    steps:
+      - run: gh workflow run site.yml --ref main -R "$GITHUB_REPOSITORY"
+        env:
+          GH_TOKEN: ${{ github.token }}
+
+  site:
+    if: github.ref == 'refs/heads/main'
+    runs-on: ubuntu-latest
+    timeout-minutes: 10
+    permissions:
+      contents: read
+      pages: write
+      id-token: write
+    environment:
+      name: github-pages
+      url: ${{ steps.deploy.outputs.page_url }}
+    concurrency:
+      group: pages
+      cancel-in-progress: false
+    steps:
+      - uses: actions/checkout@v4
+      - name: 새 시황 가져오기
+        run: |
+          if git fetch --depth 1 origin claude/briefing; then
+            git checkout FETCH_HEAD -- briefs
+          fi
+      - run: python3 scripts/build.py --prev "https://${GITHUB_REPOSITORY_OWNER}.github.io/${GITHUB_REPOSITORY#*/}"
+      - uses: actions/upload-pages-artifact@v3
+        with:
+          path: _site
+      - id: deploy
+        uses: actions/deploy-pages@v4
